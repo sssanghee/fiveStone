@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>다같이 오목</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: 동네 기원 같은 편안함, 단단하고 깔끔하게
+IDEA: 나무 바둑판과 바둑돌 통
+PICTURE: 오목판 자체가 화면의 주인공
+COLOUR and TYPE: 비자나무 판 #dcb35c, 먹색, 돌 4색 / Black Han Sans + Noto Sans KR
+LAYOUT: 위 상태줄, 가운데 판, 아래 착수 버튼 — 폰 한 손 조작
+*/
+:root{color-scheme:light dark;--bg:light-dark(#f3efe6,#14120f);--card:light-dark(#fff,#1f1c17);--ink:light-dark(#1d1a15,#ece6da);--dim:light-dark(#6f675a,#a49b8b);--line:light-dark(#e2dccf,#35302a);--wood:#dcb35c;--wood2:#b88a3a;--acc:#c8402f;--ok:#2f7d4f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:620px;margin:0 auto;padding:14px max(3vw,10px) 40px}
+h1{font:400 30px/1.05 "Black Han Sans",sans-serif;margin:6px 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1 small{font:400 14px "Noto Sans KR";color:var(--dim)}
+h2{font:400 20px/1.2 "Black Han Sans";margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}
+label{display:block;font-weight:700;margin:10px 0 4px;font-size:15px}
+input[type=text],input[type=password],select{width:100%;font:16px "Noto Sans KR";padding:12px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--ink)}
+button{font:inherit;min-height:48px;padding:0 16px;border-radius:10px;border:0;cursor:pointer;touch-action:manipulation;background:light-dark(#ebe5d8,#2c2822);color:var(--ink);font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.pri{background:var(--ink);color:var(--bg)}
+.red{background:var(--acc);color:#fff}
+.full{width:100%;margin-top:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--card);border:1px solid var(--line);padding:5px;border-radius:12px}
+.tabs button{min-height:42px;background:transparent}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.msg{color:var(--acc);font-size:14px;margin:8px 0 0;min-height:1em}
+.note{color:var(--dim);font-size:14px;margin:6px 0 0}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.rname{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{font-size:12px;padding:2px 8px;border-radius:99px;background:light-dark(#efe9dc,#2c2822);color:var(--dim);white-space:nowrap}
+.badge.live{background:#fde2dd;color:#a42c1c}
+.rank{font:400 20px "Black Han Sans";width:32px;text-align:center}
+.pts{margin-left:auto;font:400 20px "Black Han Sans";white-space:nowrap}
+.dot{width:16px;height:16px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.35);display:inline-block}
+.players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pl{display:flex;align-items:center;gap:8px;padding:10px;border-radius:10px;border:2px solid var(--line);font-size:15px}
+.pl.turn{border-color:var(--acc);background:light-dark(#fff3ef,#2a1a16)}
+.pl .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.status{font:400 22px/1.2 "Black Han Sans";margin:10px 0;text-align:center;min-height:27px}
+.bw{background:var(--wood2);padding:6px;border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.25);margin-top:6px}
+canvas{display:block;width:100%;aspect-ratio:1;border-radius:6px;touch-action:manipulation}
+.banner{background:var(--ink);color:var(--bg);border-radius:12px;padding:14px;text-align:center;margin-top:12px}
+.banner b{font:400 24px "Black Han Sans";display:block}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chk{display:flex;gap:10px;align-items:center;font-weight:400}
+.chk input{width:22px;height:22px}
+.team{font-size:12px;font-weight:700;padding:1px 6px;border-radius:6px;color:#fff}
+.tA{background:#7a5a2b}.tB{background:#2f5d8a}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-2px;margin-right:6px}
+@media (prefers-reduced-motion:no-preference){.spin{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}}
+.err{background:#fff3cd;color:#5a4300;border-radius:10px;padding:14px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>다같이 오목 <small id="me"></small></h1>
+  <div id="app"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-database-compat.js"></script>
+<script>
+// ▼▼▼ Firebase 콘솔의 firebaseConfig로 바꿔주세요 ▼▼▼
+const firebaseConfig = {
+  apiKey: "여기에_API_KEY",
+  authDomain: "",
+  databaseURL: "",
+  projectId: "",
+  appId: ""
+};
+// ▲▲▲ 여기까지 ▲▲▲
+</script>
+<script>
+{
+/* ---------- 카카오톡 인앱 브라우저 → 외부 브라우저로 ---------- */
+if(/KAKAOTALK/i.test(navigator.userAgent)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);}
+
+const $app=document.getElementById('app'),$me=document.getElementById('me');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const COLORS=['#151515','#f6f5ef','#e0383e','#2f6fe0'],CN=['흑','백','빨강','파랑'];
+const POINT=5;
+
+/* ================= 오목 규칙 & AI (서버 없이 브라우저에서 계산) ================= */
+const DIRS=[[1,0],[0,1],[1,1],[1,-1]];
+// side: 칸 값(플레이어 번호)을 '같은 편' 번호로 바꾸는 함수. 팀전이면 i%2
+function fiveAt(cells,N,x,y,side){
+  const me=side(cells[y*N+x]);
+  for(const[dx,dy]of DIRS){
+    const line=[[x,y]];
+    for(const s of[1,-1]){let i=x+dx*s,j=y+dy*s;while(i>=0&&j>=0&&i<N&&j<N&&cells[j*N+i]>=0&&side(cells[j*N+i])===me){line.push([i,j]);i+=dx*s;j+=dy*s;}}
+    if(line.length>=5)return line;
+  }
+  return null;
+}
+function lineScore(cnt,open){
+  if(cnt>=5)return 1e6;
+  if(cnt===4)return open===2?1e5:open===1?1.2e4:0;
+  if(cnt===3)return open===2?6e3:open===1?600:0;
+  if(cnt===2)return open===2?250:open===1?40:0;
+  return open===2?12:open===1?3:0;
+}
+// (x,y)에 c를 놓는다고 가정했을 때 c의 점수
+function pointScore(b,N,x,y,c){
+  let t=0;
+  for(const[dx,dy]of DIRS){
+    let cnt=1,open=0;
+    for(const s of[1,-1]){let i=x+dx*s,j=y+dy*s;while(i>=0&&j>=0&&i<N&&j<N&&b[j*N+i]===c){cnt++;i+=dx*s;j+=dy*s;}if(i>=0&&j>=0&&i<N&&j<N&&b[j*N+i]===-1)open++;}
+    t+=lineScore(cnt,open);
+  }
+  return t;
+}
+function cands(b,N,me,opp,n){
+  const out=[];let any=false;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    if(b[y*N+x]!==-1){any=true;continue;}
+    let near=false;
+    for(let dy=-2;dy<=2&&!near;dy++)for(let dx=-2;dx<=2;dx++){const i=x+dx,j=y+dy;if(i>=0&&j>=0&&i<N&&j<N&&b[j*N+i]!==-1){near=true;break;}}
+    if(!near)continue;
+    const a=pointScore(b,N,x,y,me),d=pointScore(b,N,x,y,opp);
+    out.push({x,y,a,d,s:a+d*0.9});
+  }
+  if(!any){const m=N>>1;return[{x:m,y:m,a:0,d:0,s:0}];}
+  out.sort((p,q)=>q.s-p.s);
+  return out.slice(0,n);
+}
+function negamax(b,N,depth,me,opp,alpha,beta){
+  const cs=cands(b,N,me,opp,8);
+  if(!cs.length)return 0;
+  if(cs[0].a>=1e6)return 1e7+depth;            // 내가 바로 이김
+  if(depth===0){let A=0,D=0;for(const c of cs){if(c.a>A)A=c.a;if(c.d>D)D=c.d;}return A-D*0.8;}
+  let best=-Infinity;
+  for(const c of cs){
+    b[c.y*N+c.x]=me;
+    const v=-negamax(b,N,depth-1,opp,me,-beta,-alpha);
+    b[c.y*N+c.x]=-1;
+    if(v>best)best=v;if(v>alpha)alpha=v;if(alpha>=beta)break;
+  }
+  return best;
+}
+function aiMove(cells,N,me,opp,level){
+  const b=cells.slice(),cs=cands(b,N,me,opp,level==='hard'?10:6);
+  const win=cs.find(c=>c.a>=1e6);if(win)return win;
+  if(level==='easy'){const k=Math.min(cs.length,3);return cs[Math.floor(Math.random()*k)];}
+  if(level==='normal')return cs[0];
+  const block=cs.find(c=>c.d>=1e6);if(block)return block;
+  let best=cs[0],bv=-Infinity;
+  for(const c of cs){b[c.y*N+c.x]=me;const v=-negamax(b,N,2,opp,me,-Infinity,Infinity);b[c.y*N+c.x]=-1;if(v>bv){bv=v;best=c;}}
+  return best;
+}
+
+/* ================= 판 그리기 ================= */
+function drawBoard(cv,N,cells,o){
+  const W=cv.clientWidth||300,dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=W*dpr;
+  const g=cv.getContext('2d');g.scale(dpr,dpr);
+  const c=W/N,h=c/2;
+  g.fillStyle='#dcb35c';g.fillRect(0,0,W,W);
+  g.strokeStyle='#5b4320';g.lineWidth=1;
+  for(let i=0;i<N;i++){g.beginPath();g.moveTo(h,h+i*c);g.lineTo(W-h,h+i*c);g.moveTo(h+i*c,h);g.lineTo(h+i*c,W-h);g.stroke();}
+  const st=N===15?[3,7,11]:[3,9,15];g.fillStyle='#5b4320';
+  for(const a of st)for(const bb of st){g.beginPath();g.arc(h+a*c,h+bb*c,Math.max(2,c*.1),0,7);g.fill();}
+  const stone=(x,y,p,alpha)=>{
+    const cx=h+x*c,cy=h+y*c,r=c*.45;g.globalAlpha=alpha;
+    const gr=g.createRadialGradient(cx-r*.35,cy-r*.35,r*.1,cx,cy,r);
+    const base=COLORS[p];gr.addColorStop(0,p===1?'#ffffff':'rgba(255,255,255,.55)');gr.addColorStop(.25,base);gr.addColorStop(1,base);
+    g.fillStyle=gr;g.beginPath();g.arc(cx,cy,r,0,7);g.fill();
+    g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=1;g.stroke();g.globalAlpha=1;
+  };
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const p=cells[y*N+x];if(p>=0)stone(x,y,p,1);}
+  if(o.sel&&cells[o.sel.y*N+o.sel.x]===-1)stone(o.sel.x,o.sel.y,o.selP,.5);
+  if(o.last){g.fillStyle=o.last.p===1?'#c8402f':'#ffd24a';g.beginPath();g.arc(h+o.last.x*c,h+o.last.y*c,c*.14,0,7);g.fill();}
+  if(o.line){g.strokeStyle='#ff2d55';g.lineWidth=Math.max(2,c*.1);for(const[x,y]of o.line){g.beginPath();g.arc(h+x*c,h+y*c,c*.46,0,7);g.stroke();}}
+}
+function bindBoard(N,onTap){
+  const cv=document.getElementById('bd');if(!cv)return null;
+  cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),c=r.width/N;const x=Math.floor((e.clientX-r.left)/c),y=Math.floor((e.clientY-r.top)/c);if(x>=0&&y>=0&&x<N&&y<N)onTap(x,y);});
+  return cv;
+}
+
+/* ================= 상태 ================= */
+const S={user:null,view:'login',tab:'rooms',rooms:null,rank:null,roomId:null,room:null,sel:null,dismissed:{},ai:null,msg:'',busy:false};
+let db=null,roomsRef=null,roomRef=null,connRef=null;
+const cfgOk=firebaseConfig.databaseURL&&!firebaseConfig.apiKey.startsWith('여기에');
+if(cfgOk){firebase.initializeApp(firebaseConfig);db=firebase.database();}
+try{const u=JSON.parse(ls.get('om_user')||'null');if(u&&u.key&&u.nick){S.user=u;S.view='lobby';}}catch(e){}
+
+const keyOf=n=>encodeURIComponent(n).replace(/\./g,'%2E');
+async function sha(s){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');}
+
+/* ================= 화면 ================= */
+function render(){
+  $me.textContent=S.user?S.user.nick+'님':'';
+  if(!cfgOk&&S.view!=='ai'&&!(S.view==='lobby'&&S.tab==='ai')){
+    if(S.view!=='lobby'||S.tab!=='ai'){S.view='lobby';S.tab='ai';}
+  }
+  ({login:vLogin,lobby:vLobby,room:vRoom,ai:vAi})[S.view]();
+}
+
+function vLogin(){
+  $app.innerHTML=`<div class="card"><h2>로그인</h2><p class="note">닉네임과 PIN 4자리만 있으면 어느 브라우저에서든 같은 기록으로 이어져요. 처음 쓰는 닉네임이면 자동으로 가입돼요.</p>
+  <form id="lf"><label for="nk">닉네임</label><input id="nk" type="text" maxlength="10" autocomplete="username" value="${esc(ls.get('om_last')||'')}">
+  <label for="pn">PIN (숫자 4자리)</label><input id="pn" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password">
+  <button class="pri full" ${S.busy?'disabled':''}>${S.busy?'<span class="spin"></span>확인 중':'시작하기'}</button></form>
+  <p class="msg" id="lm">${esc(S.msg)}</p></div>`;
+  document.getElementById('lf').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const nick=document.getElementById('nk').value.trim(),pin=document.getElementById('pn').value.trim();
+    if(nick.length<2){S.msg='닉네임은 2글자 이상이에요';return render();}
+    if(!/^\d{4}$/.test(pin)){S.msg='PIN은 숫자 4자리예요';return render();}
+    S.busy=true;S.msg='';render();
+    try{
+      const key=keyOf(nick),h=await sha(key+':'+pin),ref=db.ref('users/'+key);
+      const snap=await ref.get();
+      if(!snap.exists()){await ref.set({nick,pin:h,score:0,wins:0,games:0,created:Date.now()});}
+      else if(snap.val().pin!==h){S.busy=false;S.msg='PIN이 맞지 않아요';return render();}
+      S.user={key,nick};ls.set('om_user',JSON.stringify(S.user));ls.set('om_last',nick);
+      S.busy=false;S.view='lobby';S.tab='rooms';render();
+    }catch(err){S.busy=false;S.msg='오류: '+err.message;render();}
+  });
+}
+
+function vLobby(){
+  if(S.tab==='rooms')watchRooms();else unwatchRooms();
+  if(S.tab==='rank'&&S.rank===null)loadRank();
+  const tabs=`<div class="tabs">${[['rooms','방 목록'],['rank','랭킹'],['ai','AI 대전']].map(([k,t])=>`<button data-tab="${k}" aria-pressed="${S.tab===k}">${t}</button>`).join('')}</div>`;
+  let body='';
+  if(!cfgOk)body=`<div class="err" style="margin-top:12px">Firebase 설정 전이라 온라인 기능은 꺼져 있어요. AI 대전만 할 수 있어요.</div>`;
+  if(S.tab==='rooms'&&cfgOk){
+    const list=Object.entries(S.rooms||{}).filter(([,r])=>r&&r.players&&Object.keys(r.players).length).sort((a,b)=>(b[1].created||0)-(a[1].created||0));
+    body=`<div class="card"><h2>방 만들기</h2><div class="row"><input id="rn" class="grow" type="text" maxlength="16" placeholder="${esc(S.user.nick)}의 방" style="flex:1 1 160px">
+      <select id="rm" style="width:auto;flex:0 0 110px"><option value="2">최대 2명</option><option value="3">최대 3명</option><option value="4" selected>최대 4명</option></select>
+      <button class="pri" data-a="create" style="flex:1 1 100%">만들기</button></div></div>
+    <div class="card"><h2>방 목록</h2>${S.rooms===null?'<p class="note"><span class="spin"></span>불러오는 중</p>':list.length?`<ul class="list">${list.map(([id,r])=>{const n=Object.keys(r.players).length,play=r.status==='playing',full=n>=r.max;
+      return `<li><div class="grow"><div class="rname">${esc(r.name)}</div><div class="row" style="gap:6px;margin-top:2px"><span class="badge ${play?'live':''}">${play?'게임 중':'대기 중'}</span><span class="badge">${n}/${r.max}명</span>${r.team&&r.max==4?'<span class="badge">팀전</span>':''}</div></div>
+      <button data-join="${esc(id)}" ${play||full?'disabled':''}>${play?'진행 중':full?'꽉 참':'입장'}</button></li>`;}).join('')}</ul>`:'<p class="note">열린 방이 없어요. 방을 만들어보세요!</p>'}</div>`;
+  }
+  if(S.tab==='rank'&&cfgOk){
+    body=`<div class="card"><h2>랭킹</h2><p class="note">게임에서 1등(팀전은 이긴 팀 전원)이 ${POINT}점을 받아요.</p>${S.rank===null?'<p class="note"><span class="spin"></span>불러오는 중</p>':S.rank.length?`<ul class="list">${S.rank.map((u,i)=>`<li${u.nick===S.user.nick?' style="font-weight:700"':''}><span class="rank">${i+1}</span><span class="grow rname">${esc(u.nick)}</span><span class="badge">${u.wins||0}승 / ${u.games||0}판</span><span class="pts">${u.score||0}점</span></li>`).join('')}</ul>`:'<p class="note">아직 기록이 없어요</p>'}
+    <button class="full" data-a="rankreload">새로고침</button></div>`;
+  }
+  if(S.tab==='ai'){
+    const lv=ls.get('om_lv')||'normal';
+    body+=`<div class="card"><h2>AI 대전</h2><p class="note">15×15 판에서 컴퓨터와 1:1. 랭킹 점수에는 들어가지 않아요.</p>
+    <label>난이도</label><div class="seg">${[['easy','쉬움'],['normal','보통'],['hard','어려움']].map(([k,t])=>`<button data-lv="${k}" aria-pressed="${lv===k}">${t}</button>`).join('')}</div>
+    <label>순서</label><div class="seg" style="grid-template-columns:1fr 1fr"><button data-a="ai-first" class="pri">내가 먼저 (흑)</button><button data-a="ai-second">AI 먼저 (백)</button></div></div>`;
+  }
+  $app.innerHTML=tabs+(S.msg?`<p class="msg">${esc(S.msg)}</p>`:'')+body+(S.user?`<button class="full" data-a="logout" style="background:transparent;color:var(--dim)">로그아웃</button>`:'');
+}
+
+function watchRooms(){if(roomsRef||!db)return;roomsRef=db.ref('rooms');roomsRef.on('value',s=>{S.rooms=s.val()||{};cleanupRooms();if(S.view==='lobby'&&S.tab==='rooms')render();});}
+function unwatchRooms(){if(roomsRef){roomsRef.off();roomsRef=null;}}
+function cleanupRooms(){const now=Date.now();for(const[id,r]of Object.entries(S.rooms)){if(!r.players&&now-(r.created||0)>60000)db.ref('rooms/'+id).remove();}}
+async function loadRank(){S.rank=null;render();try{const s=await db.ref('users').orderByChild('score').limitToLast(30).get();const a=[];s.forEach(c=>{a.push(c.val());});a.sort((p,q)=>(q.score||0)-(p.score||0)||(q.wins||0)-(p.wins||0));S.rank=a;}catch(e){S.rank=[];}if(S.view==='lobby'&&S.tab==='rank')render();}
+
+/* ---------- 방 ---------- */
+async function createRoom(){
+  const name=(document.getElementById('rn').value.trim()||S.user.nick+'의 방').slice(0,16),max=+document.getElementById('rm').value;
+  const ref=db.ref('rooms').push();
+  await ref.set({name,max,team:false,status:'waiting',created:Date.now(),players:{[S.user.key]:{nick:S.user.nick,t:Date.now()}}});
+  enterRoom(ref.key);
+}
+async function joinRoom(id){
+  const u=S.user;
+  const res=await db.ref('rooms/'+id).transaction(r=>{
+    if(!r)return r;
+    r.players=r.players||{};
+    if(r.players[u.key])return r;
+    if(r.status!=='waiting'||Object.keys(r.players).length>=r.max)return;
+    r.players[u.key]={nick:u.nick,t:Date.now()};return r;
+  });
+  if(res.committed&&res.snapshot.val()&&res.snapshot.val().players&&res.snapshot.val().players[u.key])enterRoom(id);
+  else alertMsg('입장할 수 없는 방이에요');
+}
+function alertMsg(t){S.msg=t;render();setTimeout(()=>{S.msg='';},2500);}
+function enterRoom(id){
+  unwatchRooms();S.roomId=id;S.view='room';S.room=null;S.sel=null;
+  const pref=db.ref(`rooms/${id}/players/${S.user.key}`);
+  pref.onDisconnect().remove();
+  connRef=db.ref('.info/connected');
+  connRef.on('value',s=>{if(s.val()===true&&S.roomId===id&&S.room){pref.onDisconnect().remove();pref.set({nick:S.user.nick,t:(S.room.players&&S.room.players[S.user.key]&&S.room.players[S.user.key].t)||Date.now()});}});
+  roomRef=db.ref('rooms/'+id);
+  roomRef.on('value',s=>{S.room=s.val();if(!S.room){leaveRoom(true);return;}onRoom();});
+  render();
+}
+async function leaveRoom(gone){
+  const id=S.roomId;if(roomRef)roomRef.off();if(connRef)connRef.off();roomRef=connRef=null;
+  if(id&&!gone){
+    const pref=db.ref(`rooms/${id}/players/${S.user.key}`);pref.onDisconnect().cancel();
+    await db.ref('rooms/'+id).transaction(r=>{if(!r)return r;if(r.players)delete r.players[S.user.key];if(!r.players||!Object.keys(r.players).length)return null;return r;});
+  }
+  S.roomId=null;S.room=null;S.view='lobby';S.tab='rooms';S.rooms=null;render();
+}
+const hostOf=r=>{const p=Object.entries(r.players||{}).sort((a,b)=>a[1].t-b[1].t);return p.length?p[0][0]:null;};
+
+function gameState(g,players){
+  const N=g.size,cells=new Array(N*N).fill(-1),moves=Object.entries(g.moves||{}).sort((a,b)=>a[0]<b[0]?-1:1).map(e=>e[1]);
+  for(const m of moves)cells[m.y*N+m.x]=m.i;
+  const n=g.order.length,present=g.order.map(u=>!!(players&&players[u]));
+  const last=moves.length?moves[moves.length-1]:null;
+  let turn=-1;const start=last?(last.i+1)%n:0;
+  for(let k=0;k<n;k++){const i=(start+k)%n;if(present[i]){turn=i;break;}}
+  const side=g.team?(i=>i%2):(i=>i);
+  return{N,cells,moves,last:last?{x:last.x,y:last.y,p:last.i}:null,turn,present,side};
+}
+
+function onRoom(){
+  const r=S.room,me=S.user.key;
+  // 게임 중 상대가 모두 나가면 남은 쪽 승리 처리(방장이 처리)
+  if(r.status==='playing'&&r.game&&hostOf(r)===me){
+    const st=gameState(r.game,r.players),sides=new Set(st.present.map((p,i)=>p?st.side(i):null).filter(v=>v!==null));
+    if(sides.size<2){const ws=r.game.order.filter((u,i)=>st.present[i]);endGame(r.game.id,ws,'상대가 나가서');}
+  }
+  render();
+}
+
+async function startGame(){
+  const r=S.room,uids=Object.entries(r.players).sort((a,b)=>a[1].t-b[1].t).map(e=>e[0]);
+  if(uids.length<2)return;
+  for(let i=uids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[uids[i],uids[j]]=[uids[j],uids[i]];}
+  const names=uids.map(u=>r.players[u].nick);
+  const team=!!r.team&&uids.length===4;
+  await db.ref('rooms/'+S.roomId).update({status:'playing',game:{id:Date.now(),size:uids.length===2?15:19,order:uids,names,team}});
+}
+
+async function placeStone(x,y){
+  const r=S.room,g=r.game,st=gameState(g,r.players),myIdx=g.order.indexOf(S.user.key);
+  if(S.placing||st.turn!==myIdx||st.cells[y*st.N+x]!==-1)return;
+  S.sel=null;S.placing=true;
+  try{await db.ref(`rooms/${S.roomId}/game/moves`).push({i:myIdx,x,y});}finally{S.placing=false;}
+  st.cells[y*st.N+x]=myIdx;
+  const line=fiveAt(st.cells,st.N,x,y,st.side);
+  if(line){const ws=g.order.filter((u,i)=>st.side(i)===st.side(myIdx));endGame(g.id,ws,'5목 완성',line);}
+  else if(!st.cells.includes(-1))endGame(g.id,[],'판이 가득 참');
+}
+
+async function endGame(gid,winners,reason,line){
+  let snapshotGame=null;
+  const res=await db.ref('rooms/'+S.roomId).transaction(r=>{
+    if(!r||r.status!=='playing'||!r.game||r.game.id!==gid)return;
+    snapshotGame=r.game;
+    r.status='waiting';
+    r.last={gid,winners,reason,line:line||null,size:r.game.size,order:r.game.order,names:r.game.names,team:!!r.game.team,moves:r.game.moves||null};
+    r.game=null;return r;
+  });
+  if(!res.committed||!snapshotGame)return;
+  for(const u of snapshotGame.order){
+    db.ref('users/'+u).transaction(x=>{if(!x)return x;x.games=(x.games||0)+1;if(winners.includes(u)){x.wins=(x.wins||0)+1;x.score=(x.score||0)+POINT;}return x;});
+  }
+  S.rank=null;
+}
+
+function playersHtml(order,names,st,team){
+  return `<div class="players">${order.map((u,i)=>`<div class="pl ${st&&st.turn===i?'turn':''}" style="${st&&!st.present[i]?'opacity:.4':''}"><span class="dot" style="background:${COLORS[i]}"></span>${team?`<span class="team ${i%2?'tB':'tA'}">${i%2?'B':'A'}팀</span>`:''}<span class="nm">${esc(names[i])}${u===S.user.key?' (나)':''}</span></div>`).join('')}</div>`;
+}
+
+function vRoom(){
+  const r=S.room;
+  if(!r){$app.innerHTML=`<div class="card"><p class="note"><span class="spin"></span>방에 들어가는 중</p></div>`;return;}
+  const me=S.user.key,host=hostOf(r),isHost=host===me;
+  // 방금 끝난 판의 결과 보기
+  if(r.status==='waiting'&&r.last&&!S.dismissed[r.last.gid]&&r.last.order.includes(me)){
+    const L=r.last,N=L.size,cells=new Array(N*N).fill(-1);let last=null;
+    for(const m of Object.entries(L.moves||{}).sort((a,b)=>a[0]<b[0]?-1:1).map(e=>e[1])){cells[m.y*N+m.x]=m.i;last={x:m.x,y:m.y,p:m.i};}
+    const wn=L.winners.map(u=>L.names[L.order.indexOf(u)]);
+    const iWon=L.winners.includes(me);
+    $app.innerHTML=`<div class="banner"><b>${L.winners.length?(iWon?'승리! 🎉 +'+POINT+'점':esc(wn.join(', '))+' 승리'):'무승부'}</b>${esc(L.reason)}${L.team&&L.winners.length?' · 팀 전원 +'+POINT+'점':''}</div>
+    ${playersHtml(L.order,L.names,null,L.team)}<div class="bw"><canvas id="bd"></canvas></div>
+    <button class="pri full" data-a="dismiss">대기방으로</button>`;
+    const cv=document.getElementById('bd');drawBoard(cv,N,cells,{last,line:L.line});return;
+  }
+  if(r.status==='playing'&&r.game&&r.game.order.includes(me)){
+    const g=r.game,st=gameState(g,r.players),myIdx=g.order.indexOf(me),mine=st.turn===myIdx;
+    const tn=st.turn>=0?g.names[st.turn]:'';
+    $app.innerHTML=`${playersHtml(g.order,g.names,st,g.team)}
+    <div class="status">${mine?'내 차례예요':esc(tn)+'님 차례'}</div>
+    <div class="bw"><canvas id="bd"></canvas></div>
+    <div class="row" style="margin-top:10px"><button class="grow" data-a="leave">나가기</button><button class="red grow" data-a="place" ${mine&&S.sel?'':'disabled'} style="flex:2">${mine?(S.sel?'여기에 두기':'자리를 고르세요'):'기다리는 중'}</button></div>
+    <p class="note">칸을 누르면 미리보기가 보이고, 같은 칸을 한 번 더 누르거나 버튼을 누르면 둬요.${g.team?' 팀전: 같은 팀 돌끼리 이어도 5목이에요.':''}</p>`;
+    const cv=bindBoard(st.N,(x,y)=>{
+      const s2=gameState(S.room.game,S.room.players);if(s2.turn!==myIdx||s2.cells[y*s2.N+x]!==-1)return;
+      if(S.sel&&S.sel.x===x&&S.sel.y===y){placeStone(x,y);return;}
+      S.sel={x,y};render();
+    });
+    drawBoard(cv,st.N,st.cells,{last:st.last,sel:mine?S.sel:null,selP:myIdx});return;
+  }
+  // 대기방
+  const ps=Object.entries(r.players||{}).sort((a,b)=>a[1].t-b[1].t),n=ps.length;
+  $app.innerHTML=`<div class="card"><div class="row"><h2 class="grow" style="margin:0">${esc(r.name)}</h2><span class="badge">${n}/${r.max}명</span></div>
+    ${r.status==='playing'?'<p class="note">다른 사람들이 게임 중이에요. 끝나면 함께할 수 있어요.</p>':''}
+    <ul class="list" style="margin-top:8px">${ps.map(([u,p])=>`<li><span class="grow rname">${u===host?'👑 ':''}${esc(p.nick)}${u===me?' (나)':''}</span>${u===host?'<span class="badge">방장</span>':''}</li>`).join('')}</ul>
+    ${r.max==4?`<label class="chk" style="margin-top:10px"><input type="checkbox" id="tm" ${r.team?'checked':''} ${isHost?'':'disabled'}> 팀전 (4명일 때 2:2, 같은 팀 돌끼리 이어도 5목)</label>`:''}
+    <p class="note">${n>=3?'19×19 판':'15×15 판'} · 순서는 시작할 때 무작위로 정해져요${r.team&&n===4?' · A팀(1·3번) vs B팀(2·4번)':''}</p>
+    ${isHost?`<button class="red full" data-a="start" ${n<2||r.status==='playing'?'disabled':''}>${n<2?'2명 이상 모이면 시작할 수 있어요':'게임 시작'}</button>`:`<p class="note" style="margin-top:12px"><span class="spin"></span>방장이 시작하길 기다리는 중</p>`}
+    <button class="full" data-a="leave">방 나가기</button></div>
+    ${r.last?`<p class="note" style="text-align:center">지난 판: ${r.last.winners.length?esc(r.last.winners.map(u=>r.last.names[r.last.order.indexOf(u)]).join(', '))+' 승리':'무승부'}</p>`:''}`;
+  const tm=document.getElementById('tm');if(tm)tm.addEventListener('change',()=>db.ref(`rooms/${S.roomId}/team`).set(tm.checked));
+}
+
+/* ---------- AI 대전 ---------- */
+function startAi(humanFirst){
+  const N=15,lv=ls.get('om_lv')||'normal';
+  S.ai={N,cells:new Array(N*N).fill(-1),human:humanFirst?0:1,turn:0,last:null,line:null,over:null,lv,thinking:false};
+  S.view='ai';S.sel=null;render();if(!humanFirst)aiTurn();
+}
+function aiTurn(){
+  const a=S.ai;a.thinking=true;render();
+  setTimeout(()=>{
+    if(S.ai!==a)return;
+    const me=1-a.human,mv=aiMove(a.cells,a.N,me,a.human,a.lv);
+    putAi(mv.x,mv.y,me);a.thinking=false;render();
+  },250);
+}
+function putAi(x,y,p){
+  const a=S.ai;a.cells[y*a.N+x]=p;a.last={x,y,p};a.turn=1-p;
+  const line=fiveAt(a.cells,a.N,x,y,i=>i);
+  if(line){a.line=line;a.over=p===a.human?'win':'lose';}
+  else if(!a.cells.includes(-1))a.over='draw';
+}
+function vAi(){
+  const a=S.ai,mine=!a.over&&!a.thinking&&a.turn===a.human,names=a.human===0?[S.user?S.user.nick:'나','AI']:['AI',S.user?S.user.nick:'나'];
+  const lvT={easy:'쉬움',normal:'보통',hard:'어려움'}[a.lv];
+  $app.innerHTML=`<div class="players">${[0,1].map(i=>`<div class="pl ${!a.over&&a.turn===i?'turn':''}"><span class="dot" style="background:${COLORS[i]}"></span><span class="nm">${esc(names[i])}${i!==a.human?' · '+lvT:''}</span></div>`).join('')}</div>
+  <div class="status">${a.over?{win:'이겼어요! 🎉',lose:'AI가 이겼어요',draw:'무승부'}[a.over]:a.thinking?'<span class="spin"></span>AI가 생각 중':'내 차례예요'}</div>
+  <div class="bw"><canvas id="bd"></canvas></div>
+  <div class="row" style="margin-top:10px"><button class="grow" data-a="ai-exit">나가기</button>${a.over?`<button class="red grow" style="flex:2" data-a="ai-again">한 판 더</button>`:`<button class="red grow" style="flex:2" data-a="ai-place" ${mine&&S.sel?'':'disabled'}>${S.sel?'여기에 두기':'자리를 고르세요'}</button>`}</div>`;
+  const cv=bindBoard(a.N,(x,y)=>{
+    const m=!a.over&&!a.thinking&&a.turn===a.human;if(!m||a.cells[y*a.N+x]!==-1)return;
+    if(S.sel&&S.sel.x===x&&S.sel.y===y){humanAi(x,y);return;}
+    S.sel={x,y};render();
+  });
+  drawBoard(cv,a.N,a.cells,{last:a.last,line:a.line,sel:mine?S.sel:null,selP:a.human});
+}
+function humanAi(x,y){const a=S.ai;S.sel=null;putAi(x,y,a.human);render();if(!a.over)aiTurn();}
+
+/* ---------- 이벤트 ---------- */
+$app.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t||t.disabled)return;
+  if(t.dataset.tab){S.tab=t.dataset.tab;render();return;}
+  if(t.dataset.lv){ls.set('om_lv',t.dataset.lv);render();return;}
+  if(t.dataset.join){joinRoom(t.dataset.join);return;}
+  const a=t.dataset.a;if(!a)return;
+  if(a==='create')createRoom();
+  else if(a==='leave')leaveRoom(false);
+  else if(a==='start')startGame();
+  else if(a==='place'&&S.sel)placeStone(S.sel.x,S.sel.y);
+  else if(a==='dismiss'){S.dismissed[S.room.last.gid]=true;render();}
+  else if(a==='rankreload')loadRank();
+  else if(a==='logout'){ls.del('om_user');S.user=null;S.view='login';unwatchRooms();render();}
+  else if(a==='ai-first')startAi(true);
+  else if(a==='ai-second')startAi(false);
+  else if(a==='ai-place'&&S.sel)humanAi(S.sel.x,S.sel.y);
+  else if(a==='ai-again')startAi(S.ai.human===0);
+  else if(a==='ai-exit'){S.ai=null;S.view='lobby';S.tab='ai';render();}
+});
+let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(document.getElementById('bd'))render();},150);});
+
+if(!cfgOk){S.view='lobby';S.tab='ai';}
+else if(!S.user)S.view='login';
+render();
+window.__omok={fiveAt,aiMove,cands};
+}
+</script>
+</body>
+</html>
