@@ -14,6 +14,7 @@ import { fiveAt, forbid33, growCells, nearEdge, solo } from '../game/rules';
 import { alive, aliveIds, gameState, hostOf, type GameView } from '../game/state';
 import type { Game, Level, Mode, Move, Player, Room, UserRec, XY } from '../game/types';
 import { getState, setState, type OfflineAi, type Tab } from '../store';
+import { bestMove } from '../game/engine';
 import { cfgOk, db, newKey, now } from './firebase';
 import { ls } from './storage';
 
@@ -27,6 +28,10 @@ let seenR: { room: string; k: Record<string, string | undefined> } | null = null
 let hintInit: string | null = null, hintSeen: string | null = null;
 let flashT: ReturnType<typeof setTimeout> | undefined, bubbleId = 0;
 const seenMv: Record<string, number> = {};
+// 숨은 초고수
+let ninjaKey: string | null = null, ninjaTaps: { u: string; t: number }[] = [], ninjaN = 0;
+const NINJA_WAIT = [3000, 5000, 7000, 9000]; // 사람처럼: 3→5→7→9초 순환
+const ninjaGames = new Set<number>();
 
 /** 저장된 게임 → 지금 상태 */
 export const gs = (g: Game, players?: Record<string, Player>): GameView => gameState(g, players, now(), seenMv);
@@ -222,6 +227,7 @@ function onRoom() {
   handleReacts(r);
   handleHintReq(r);
   driveAi();
+  driveNinja();
   // 관전 중인 판 기억 (끝나면 결과 화면을 보여주려고)
   if (r.status === 'playing' && r.game && !r.game.order.includes(user.key) && getState().watchedGid !== r.game.id) setState({ watchedGid: r.game.id });
   // 자가 복구: 접속 중인데 내 자리가 없거나 '끊김'으로 돼 있으면 다시 표시
@@ -316,11 +322,12 @@ async function endGame(gid: number, winners: string[], reason: string, line: XY[
   }).catch(() => null);
   const ord = order as string[] | null;
   if (!res?.committed || !ord || ord.includes(AI)) return; // AI가 낀 판은 랭킹에 안 들어감
+  const helped = ninjaGames.has(gid) ? me().key : null; // 초고수가 둔 판: 내 승점은 조용히 빼기
   for (const u of ord) {
     void runTransaction(R('users/' + u), (x: UserRec | null) => {
       if (!x) return x;
       x.games = (x.games || 0) + 1;
-      if (winners.includes(u)) { x.wins = (x.wins || 0) + 1; x.score = (x.score || 0) + POINT; }
+      if (winners.includes(u) && u !== helped) { x.wins = (x.wins || 0) + 1; x.score = (x.score || 0) + POINT; }
       return x;
     });
   }
@@ -345,6 +352,69 @@ function driveAi() {
     const mv = aiMove(s2.cells, s2.N, ai, mostThreatening(s2.cells, s2.N, ai, opps, s2.rule === 'kr'), g.ai || 'normal', s2.rule);
     if (!mv || !(await commitMove(r2.game, s2, ai, mv.x, mv.y))) aiKey = null;
   }, 500 + Math.random() * 500);
+}
+
+/* ================= 숨은 초고수 ================= */
+/** 게임 중 참가자 이름을 3초 안에 하나씩 다 누르면 켜고 끔. 내 화면에만 표시 */
+export function tapPlayer(u: string) {
+  const { room } = getState();
+  const g = room?.status === 'playing' ? room.game : null;
+  if (!g || !g.order.includes(me().key)) return;
+  const t = Date.now();
+  ninjaTaps = [...ninjaTaps.filter((x) => t - x.t < 3000 && x.u !== u), { u, t }];
+  if (!g.order.every((id) => ninjaTaps.some((x) => x.u === id))) return;
+  ninjaTaps = [];
+  ninjaKey = null;
+  const on = !getState().ninja;
+  setState({ ninja: on });
+  showBubble('🥷', on ? '초고수 ON' : '초고수 OFF', 'r3');
+}
+
+let worker: Worker | null = null, thinkId = 0;
+const waiting = new Map<number, (m: XY) => void>();
+/** 화면이 멈추지 않게 웹 워커에서 생각 (안 되면 그냥 여기서) */
+function think(cells: number[], N: number, rule: 'kr' | 'free', timeMs: number): Promise<XY> {
+  try {
+    if (!worker) {
+      worker = new Worker(new URL('../game/engine.worker.ts', import.meta.url), { type: 'module' });
+      worker.onmessage = (e: MessageEvent) => { waiting.get(e.data.id)?.(e.data.move); waiting.delete(e.data.id); };
+    }
+    const id = ++thinkId;
+    return new Promise((ok) => { waiting.set(id, ok); worker!.postMessage({ id, cells, N, rule, timeMs }); });
+  } catch {
+    return Promise.resolve(bestMove(cells, N, rule, timeMs));
+  }
+}
+
+/** 초고수가 켜져 있고 내 차례면, 사람처럼 잠깐 뜸 들였다가 대신 둠 */
+function driveNinja() {
+  const { ninja, view, room: r, user } = getState();
+  if (!ninja || view !== 'room' || !r || r.status !== 'playing' || !r.game || !user) return;
+  const g = r.game, st = gs(g, r.players), myIdx = g.order.indexOf(user.key);
+  if (myIdx < 0 || st.turn !== myIdx) return;
+  const k = g.id + ':' + st.moves.length;
+  if (ninjaKey === k) return;
+  ninjaKey = k;
+  ninjaGames.add(g.id);
+  const start = Date.now();
+  const left = g.limit ? st.deadline - now() : Infinity;
+  const want = Math.min(NINJA_WAIT[ninjaN++ % NINJA_WAIT.length], left - 1500);
+  const opps = g.order.map((_, i) => i).filter((i) => st.side(i) !== st.side(myIdx));
+  const opp = mostThreatening(st.cells, st.N, myIdx, opps, st.rule === 'kr');
+  // 엔진용 판: 0=나(우리 팀), 1=가장 위협적인 상대, 2=그 밖의 돌
+  const b = st.cells.map((v) => (v < 0 ? -1 : st.side(v) === st.side(myIdx) ? 0 : v === opp ? 1 : 2));
+  void (async () => {
+    try {
+      const [x, y] = await think(b, st.N, st.rule, Math.max(300, Math.min(3000, want - 300)));
+      await new Promise((ok) => setTimeout(ok, Math.max(0, want - (Date.now() - start))));
+      const s = getState(), r2 = s.room;
+      if (!s.ninja || !r2?.game || r2.game.id !== g.id) { ninjaKey = null; return; }
+      const s2 = gs(r2.game, r2.players);
+      if (s2.turn !== myIdx || s2.moves.length !== st.moves.length) return; // 그 사이 내가 직접 뒀으면 그만
+      await placeStone(x, y);
+      if (gs(getState().room!.game!, getState().room!.players).moves.length === st.moves.length) ninjaKey = null;
+    } catch { ninjaKey = null; }
+  })();
 }
 
 /* ================= 훈수 ================= */
@@ -524,6 +594,7 @@ export function init() {
     if (g.order.includes(u.key) && left < -(mine ? 300 : 1500)) passTurn(g, st);
   }, 250);
   setInterval(driveAi, 1500); // 놓친 AI 차례 복구
+  setInterval(driveNinja, 1000);
 
   // 백그라운드에서 돌아오면 바로 다시 연결
   const wake = () => { if (db) goOnline(db); setState({}); };

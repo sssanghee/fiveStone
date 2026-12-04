@@ -3,7 +3,7 @@ import { alive, hostOf, lastBoard, spectators } from '../game/state';
 import type { Level, Room as RoomT } from '../game/types';
 import { now } from '../net/firebase';
 import {
-  dismissResult, gs, leaveRoom, joinRoom, placeSelected, requestHint, setAiSeat, setRoomOpt, shareRoom, startGame, tapCell, voteHint,
+  dismissResult, gs, leaveRoom, joinRoom, placeSelected, requestHint, setAiSeat, setRoomOpt, shareRoom, startGame, tapCell, tapPlayer, voteHint,
 } from '../net/session';
 import { useApp } from '../store';
 import { Board } from './Board';
@@ -47,7 +47,7 @@ function Play({ room: r, me }: { room: RoomT; me: string }) {
   const used = !!g.hintUsed?.[me], ns = Object.keys(spectators(r, now())).length;
   return (
     <>
-      <Players order={g.order} names={g.names} st={st} team={g.team} me={me} />
+      <Players order={g.order} names={g.names} st={st} team={g.team} me={me} onTap={tapPlayer} />
       <TurnStatus g={g} st={st} mine={mine} />
       <HintBanner room={r} g={g} st={st} myIdx={myIdx} me={me} />
       <Board N={st.N} cells={st.cells} last={st.last} sel={selNow} selP={myIdx} heat={st.heat} ban={mine ? st.ban : null} onTap={tapCell} />

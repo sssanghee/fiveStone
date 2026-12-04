@@ -40,12 +40,14 @@ export interface AppState {
   copied: boolean;
   muted: boolean;
   bubbles: Bubble[];
+  /** 숨은 기능: 내 차례를 초고수가 대신 둠 (내 화면에만 있는 상태, 서버에 안 올림) */
+  ninja: boolean;
 }
 
 let state: AppState = {
   user: null, view: 'login', tab: 'rooms', rooms: null, rank: null,
   roomId: null, mode: 'play', room: null, sel: null, dismissed: {}, watchedGid: null,
-  ai: null, msg: '', busy: false, copied: false, muted: false, bubbles: [],
+  ai: null, msg: '', busy: false, copied: false, muted: false, bubbles: [], ninja: false,
 };
 const subs = new Set<() => void>();
 

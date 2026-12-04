@@ -22,14 +22,15 @@ export function StonePip({ p }: { p: number }) {
   );
 }
 
-export function Players({ order, names, st, team, me }: { order: string[]; names: string[]; st?: GameView; team?: boolean; me: string }) {
+export function Players({ order, names, st, team, me, onTap }: { order: string[]; names: string[]; st?: GameView; team?: boolean; me: string; onTap?: (u: string) => void }) {
+  const { ninja } = useApp();
   return (
     <div className="players">
       {order.map((u, i) => (
-        <div key={u} className={'pl' + (st?.turn === i ? ' turn' : '')} style={st && !st.present[i] ? { opacity: 0.4 } : undefined}>
+        <div key={u} className={'pl' + (st?.turn === i ? ' turn' : '')} style={st && !st.present[i] ? { opacity: 0.4 } : undefined} onClick={onTap && (() => onTap(u))}>
           <StonePip p={i} />
           {team && <span className={'team ' + (i % 2 ? 'tB' : 'tA')}>{i % 2 ? 'B' : 'A'}팀</span>}
-          <span className="nm">{names[i]}{u === me && ' (나)'}{st?.away[i] && st.present[i] && ' 💤'}</span>
+          <span className="nm">{names[i]}{u === me && ' (나)'}{u === me && onTap && ninja && ' 🥷'}{st?.away[i] && st.present[i] && ' 💤'}</span>
         </div>
       ))}
     </div>
