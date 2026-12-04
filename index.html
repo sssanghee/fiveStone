@@ -282,7 +282,7 @@ function vLogin(){
       if(!snap.exists()){await ref.set({nick,pin:h,score:0,wins:0,games:0,created:Date.now()});}
       else if(snap.val().pin!==h){S.busy=false;S.msg='PIN이 맞지 않아요';return render();}
       S.user={key,nick};ls.set('om_user',JSON.stringify(S.user));ls.set('om_last',nick);
-      S.busy=false;S.view='lobby';S.tab='rooms';render();
+      S.busy=false;S.view='lobby';S.tab='rooms';render();resumeRoom();
     }catch(err){S.busy=false;S.msg='오류: '+err.message;render();}
   });
 }
@@ -346,6 +346,27 @@ async function joinRoom(id,quiet){
   else alertMsg('입장할 수 없는 방이에요');
 }
 function alertMsg(t){S.msg=t;render();setTimeout(()=>{S.msg='';},2500);}
+
+/* ---------- 초대 링크 ---------- */
+const roomLink=id=>location.origin+location.pathname+'?room='+encodeURIComponent(id);
+async function shareRoom(){
+  const r=S.room,url=roomLink(S.roomId),text=`${S.user.nick}님이 오목 한 판 하재요! "${r.name}"`;
+  if(navigator.share){try{await navigator.share({title:'다같이 오목',text,url});return;}catch(e){if(e.name==='AbortError')return;}}
+  try{await navigator.clipboard.writeText(url);}catch(e){
+    const ta=document.createElement('textarea');ta.value=url;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(_){}ta.remove();
+  }
+  S.copied=true;render();setTimeout(()=>{S.copied=false;if(S.view==='room')render();},2000);
+}
+// 이전 방에 남은 내 자리 정리 (다른 방 초대 링크로 들어온 경우)
+function dropFrom(id){
+  return db.ref('rooms/'+id).transaction(r=>{if(!r)return r;if(r.players)delete r.players[S.user.key];if(!r.players||!Object.values(r.players).some(alive))return null;return r;}).catch(()=>{});
+}
+// 로그인 상태에서 들어가야 할 방(초대 링크 > 하던 방)으로 이동
+async function resumeRoom(){
+  const inv=ls.get('om_invite'),cur=ls.get('om_room');ls.del('om_invite');
+  if(inv){if(cur&&cur!==inv){await dropFrom(cur);ls.del('om_room');}return joinRoom(inv);}
+  if(cur)return joinRoom(cur,true);
+}
 function enterRoom(id){
   unwatchRooms();S.roomId=id;seenR=null;ls.set('om_room',id);S.view='room';S.room=null;S.sel=null;
   const pref=db.ref(`rooms/${id}/players/${S.user.key}`);
@@ -535,6 +556,7 @@ function vRoom(){
     <label for="tlim" style="margin-top:12px">시간제한</label><select id="tlim" ${isHost?'':'disabled'}>${limitOpts(r.limit||0)}</select>
     <p class="note">${n>=3?'19×19 판':'15×15 판'}${r.limit?` · 한 수 ${r.limit}초, 넘기면 차례가 넘어가요`:''} · 순서는 시작할 때 무작위로 정해져요${r.team&&n===4?' · A팀(1·3번) vs B팀(2·4번)':''}</p>
     ${isHost?`<button class="red full" data-a="start" ${n<2||r.status==='playing'?'disabled':''}>${n<2?'2명 이상 모이면 시작할 수 있어요':'게임 시작'}</button>`:`<p class="note" style="margin-top:12px"><span class="spin"></span>방장이 시작하길 기다리는 중</p>`}
+    ${r.status!=='playing'&&n<r.max?`<button class="pri full" data-a="share" style="margin-top:10px">${S.copied?'✅ 링크가 복사됐어요':'🔗 초대 링크 공유'}</button>`:''}
     <button class="full" data-a="leave">방 나가기</button></div>
     ${r.last?`<p class="note" style="text-align:center">지난 판: ${r.last.winners.length?esc(r.last.winners.map(u=>r.last.names[r.last.order.indexOf(u)]).join(', '))+' 승리':'무승부'}</p>`:''}`;
   const tm=document.getElementById('tm');if(tm)tm.addEventListener('change',()=>db.ref(`rooms/${S.roomId}/team`).set(tm.checked));
@@ -592,6 +614,7 @@ $app.addEventListener('click',e=>{
   else if(a==='start')startGame();
   else if(a==='place'&&S.sel)placeStone(S.sel.x,S.sel.y);
   else if(a==='dismiss'){S.dismissed[S.room.last.gid]=true;render();}
+  else if(a==='share')shareRoom();
   else if(a==='mute'){ls.set('om_mute',muted()?'0':'1');if(!muted())playSfx(3);render();}
   else if(a==='rankreload')loadRank();
   else if(a==='logout'){ls.del('om_user');ls.del('om_room');S.user=null;S.view='login';unwatchRooms();render();}
@@ -630,7 +653,11 @@ try{const a=JSON.parse(ls.get('om_ai')||'null');if(a&&a.cells&&S.view==='lobby')
 render();
 if(S.view==='ai'&&!S.ai.over&&S.ai.turn!==S.ai.human)aiTurn();
 // 브라우저가 페이지를 아예 새로 띄운 경우에도 하던 방으로 복귀
-if(cfgOk&&S.user&&ls.get('om_room'))joinRoom(ls.get('om_room'),true);
+{const q=new URLSearchParams(location.search).get('room');
+ if(q){ls.set('om_invite',q);history.replaceState(null,'',location.pathname+location.hash);
+   if(!S.user&&cfgOk){S.msg='초대받은 방이 있어요. 로그인하면 바로 들어가요!';render();}
+   if(S.view==='ai'){S.view='lobby';S.tab='rooms';render();}}}
+if(cfgOk&&S.user)resumeRoom();
 window.__omok={fiveAt,aiMove,cands};
 }
 </script>
