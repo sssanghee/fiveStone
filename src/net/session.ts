@@ -29,7 +29,8 @@ let hintInit: string | null = null, hintSeen: string | null = null;
 let flashT: ReturnType<typeof setTimeout> | undefined, bubbleId = 0;
 const seenMv: Record<string, number> = {};
 // 숨은 초고수
-let ninjaKey: string | null = null, ninjaTaps: { u: string; t: number }[] = [];
+let ninjaKey: string | null = null, ninjaTaps: { u: string; t: number }[] = [], ninjaN = 0;
+const NINJA_WAIT = [3000, 5000, 7000, 9000]; // 사람처럼: 3→5→7→9초 순환
 const ninjaGames = new Set<number>();
 
 /** 저장된 게임 → 지금 상태 */
@@ -397,14 +398,14 @@ function driveNinja() {
   ninjaGames.add(g.id);
   const start = Date.now();
   const left = g.limit ? st.deadline - now() : Infinity;
-  const want = Math.min(1500 + Math.random() * 2000, left - 1500);
+  const want = Math.min(NINJA_WAIT[ninjaN++ % NINJA_WAIT.length], left - 1500);
   const opps = g.order.map((_, i) => i).filter((i) => st.side(i) !== st.side(myIdx));
   const opp = mostThreatening(st.cells, st.N, myIdx, opps, st.rule === 'kr');
   // 엔진용 판: 0=나(우리 팀), 1=가장 위협적인 상대, 2=그 밖의 돌
   const b = st.cells.map((v) => (v < 0 ? -1 : st.side(v) === st.side(myIdx) ? 0 : v === opp ? 1 : 2));
   void (async () => {
     try {
-      const [x, y] = await think(b, st.N, st.rule, Math.max(300, Math.min(1500, want - 200)));
+      const [x, y] = await think(b, st.N, st.rule, Math.max(300, Math.min(3000, want - 300)));
       await new Promise((ok) => setTimeout(ok, Math.max(0, want - (Date.now() - start))));
       const s = getState(), r2 = s.room;
       if (!s.ninja || !r2?.game || r2.game.id !== g.id) { ninjaKey = null; return; }
