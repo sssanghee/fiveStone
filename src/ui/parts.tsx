@@ -12,12 +12,22 @@ function useTick(ms: number) {
   useEffect(() => { const t = setInterval(() => set((n) => n + 1), ms); return () => clearInterval(t); }, [ms]);
 }
 
+/** 플레이어 돌 색 표시 (판의 돌과 같은 모양) */
+export function StonePip({ p }: { p: number }) {
+  const hi = p === 1 ? '#ffffff' : 'rgba(255,255,255,.55)';
+  return (
+    <span className="pip" aria-hidden="true">
+      <i style={{ background: `radial-gradient(circle at 35% 35%, ${hi} 0 8%, ${COLORS[p]} 32%)` }} />
+    </span>
+  );
+}
+
 export function Players({ order, names, st, team, me }: { order: string[]; names: string[]; st?: GameView; team?: boolean; me: string }) {
   return (
     <div className="players">
       {order.map((u, i) => (
         <div key={u} className={'pl' + (st?.turn === i ? ' turn' : '')} style={st && !st.present[i] ? { opacity: 0.4 } : undefined}>
-          <span className="dot" style={{ background: COLORS[i] }} />
+          <StonePip p={i} />
           {team && <span className={'team ' + (i % 2 ? 'tB' : 'tA')}>{i % 2 ? 'B' : 'A'}팀</span>}
           <span className="nm">{names[i]}{u === me && ' (나)'}{st?.away[i] && st.present[i] && ' 💤'}</span>
         </div>
@@ -89,8 +99,9 @@ export function Bubbles() {
   const { bubbles } = useApp();
   return (
     <div className="fx" aria-live="polite">
-      {bubbles.map((b) => (
-        <div key={b.id} className={'rx ' + b.cls} style={{ left: b.left + '%' }}>
+      {bubbles.map((b, i) => (
+        // 여러 개면 줄을 나눠서 겹치지 않게
+        <div key={b.id} className={'rx ' + b.cls} style={{ top: 8 + (i % 3) * 40 }}>
           <span className="e">{b.emoji}</span><span className="t">{b.text}</span>
         </div>
       ))}

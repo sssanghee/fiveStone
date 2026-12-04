@@ -66,7 +66,7 @@ function Play({ room: r, me }: { room: RoomT; me: string }) {
       <Watchers room={r} me={me} />
       <p className="note">
         칸을 누르면 미리보기가 보이고, 같은 칸을 한 번 더 누르거나 버튼을 누르면 둬요.
-        {st.rule === 'kr' && ' 국룰: 33 금지(빨간 × 자리), 6목 이상도 승리.'}
+        {st.rule === 'kr' && ' 국룰: 33 금지(빨간 × 자리), 6목 이상은 승리 아님.'}
         {g.grow && ' 가장자리에 두면 판이 넓어져요.'}
         {g.team && ' 팀전: 같은 팀 돌끼리 이어도 5목이에요.'}
       </p>
@@ -134,7 +134,7 @@ function Waiting({ room: r, me }: { room: RoomT; me: string }) {
         )}
         {r.max === 4 && !r.ai && <Opt k="tm" host={isHost} checked={!!r.team} onChange={(v) => setRoomOpt('team', v)}>팀전 (4명일 때 2:2, 같은 팀 돌끼리 이어도 5목)</Opt>}
         <Opt k="hm" host={isHost} checked={!!r.hint} onChange={(v) => setRoomOpt('hint', v)}>🙏 훈수 허용 (한 판에 1번, 관전자들이 히트맵으로 추천)</Opt>
-        <Opt k="rk" host={isHost} checked={r.rule !== 'free'} onChange={(v) => setRoomOpt('rule', v ? 'kr' : 'free')}>🚫 33 금지 (국룰)</Opt>
+        <Opt k="rk" host={isHost} checked={r.rule !== 'free'} onChange={(v) => setRoomOpt('rule', v ? 'kr' : 'free')}>🚫 국룰 (33 금지, 6목 이상 무효)</Opt>
         <Opt k="gw" host={isHost} checked={!!r.grow} onChange={(v) => setRoomOpt('grow', v)}>📐 판 자동 확장 (가장자리에 두면 넓어져서 무승부가 거의 없음, 최대 {GROW_MAX}줄)</Opt>
         <Opt k="pv" host={isHost} checked={!r.priv} onChange={(v) => setRoomOpt('priv', !v)}>👀 방 목록에 공개 (끄면 링크로만 들어올 수 있어요)</Opt>
         <label htmlFor="tlim" style={{ marginTop: 12 }}>시간제한</label>

@@ -4,8 +4,11 @@ export const DIRS: XY[] = [[1, 0], [0, 1], [1, 1], [1, -1]];
 export const solo: Side = (i) => i;
 export const teamSide: Side = (i) => i % 2;
 
-/** (x,y)를 지나는 같은 편 돌이 5개 이상 이어졌으면 그 줄을 돌려줌 (6목 이상도 승리) */
-export function fiveAt(cells: Cells, N: number, x: number, y: number, side: Side): XY[] | null {
+/**
+ * (x,y)를 지나는 같은 편 돌이 5목이면 그 줄을 돌려줌.
+ * exact(국룰)면 정확히 5개만 승리, 6목 이상은 무효. 아니면(자유룰) 6목 이상도 승리
+ */
+export function fiveAt(cells: Cells, N: number, x: number, y: number, side: Side, exact = false): XY[] | null {
   const me = side(cells[y * N + x]);
   for (const [dx, dy] of DIRS) {
     const line: XY[] = [[x, y]];
@@ -17,7 +20,7 @@ export function fiveAt(cells: Cells, N: number, x: number, y: number, side: Side
         j += dy * s;
       }
     }
-    if (line.length >= 5) return line;
+    if (exact ? line.length === 5 : line.length >= 5) return line;
   }
   return null;
 }
@@ -41,14 +44,14 @@ function openThreeDir(b: Cells, N: number, x: number, y: number, dx: number, dy:
     }
     return false;
   };
-  // 이미 4(한 수만 더 두면 5)인 줄은 3이 아님
+  // 이미 4(한 수만 더 두면 정확히 5)인 줄은 3이 아님
   for (let j = 1; j <= 9; j++) {
     if (L[j] !== '.') continue;
     const A = L.slice(); A[j] = 'X';
     let c = 1;
     for (let t = 6; t <= 10 && A[t] === 'X'; t++) c++;
     for (let t = 4; t >= 0 && A[t] === 'X'; t--) c++;
-    if (c >= 5) return false;
+    if (c === 5) return false;
   }
   for (let j = 1; j <= 9; j++) {
     if (L[j] !== '.') continue;
@@ -60,14 +63,14 @@ function openThreeDir(b: Cells, N: number, x: number, y: number, dx: number, dy:
 
 /**
  * 국룰 33 금지: c번 플레이어가 (x,y)에 두면 열린 3이 두 방향 이상 동시에 생기는가.
- * 5목이 되는 수는 허용. b는 잠깐 바꿨다가 되돌린다.
+ * 정확히 5목이 되는 수는 허용 (6목은 5목이 아니므로 33이면 금지). b는 잠깐 바꿨다가 되돌린다.
  */
 export function forbid33(b: Cells, N: number, x: number, y: number, c: number, side: Side): boolean {
   if (b[y * N + x] !== -1) return false;
   const me = side(c), mine = (v: number) => v >= 0 && side(v) === me;
   b[y * N + x] = c;
   let n = 0;
-  if (!fiveAt(b, N, x, y, side)) for (const [dx, dy] of DIRS) if (openThreeDir(b, N, x, y, dx, dy, mine)) n++;
+  if (!fiveAt(b, N, x, y, side, true)) for (const [dx, dy] of DIRS) if (openThreeDir(b, N, x, y, dx, dy, mine)) n++;
   b[y * N + x] = -1;
   return n >= 2;
 }

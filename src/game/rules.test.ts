@@ -15,9 +15,14 @@ describe('fiveAt', () => {
     const c = board([[3, 7, 0], [4, 7, 0], [5, 7, 0], [6, 7, 0], [7, 7, 0]]);
     expect(fiveAt(c, N, 7, 7, solo)).toHaveLength(5);
   });
-  it('6목도 승리', () => {
+  it('6목: 자유룰은 승리, 국룰은 무효', () => {
     const c = board([[2, 7, 0], [3, 7, 0], [4, 7, 0], [5, 7, 0], [6, 7, 0], [7, 7, 0]]);
     expect(fiveAt(c, N, 4, 7, solo)).toHaveLength(6);
+    expect(fiveAt(c, N, 4, 7, solo, true)).toBeNull();
+  });
+  it('국룰: 한 방향이 6목이어도 다른 방향이 정확히 5목이면 승리', () => {
+    const c = board([[2, 7, 0], [3, 7, 0], [4, 7, 0], [5, 7, 0], [6, 7, 0], [7, 7, 0], [4, 3, 0], [4, 4, 0], [4, 5, 0], [4, 6, 0]]);
+    expect(fiveAt(c, N, 4, 7, solo, true)).toHaveLength(5);
   });
   it('4목은 아님', () => {
     const c = board([[4, 7, 0], [5, 7, 0], [6, 7, 0], [7, 7, 0]]);
@@ -73,6 +78,14 @@ describe('aiMove', () => {
     const w = board([[3, 3, 1], [4, 3, 1], [5, 3, 1], [6, 3, 1], [9, 9, 0], [10, 9, 0], [11, 9, 0]]);
     const m = aiMove(w, N, 1, 0, 'hard');
     expect(fiveAt(Object.assign(w.slice(), { [m.y * N + m.x]: 1 }), N, m.x, m.y, solo)).not.toBeNull();
+  });
+  it('국룰: 6목이 되는 자리는 승리로 안 보고, 정확히 5목인 자리를 고름', () => {
+    // AI(1): 3,4,5,6 과 8 → 7에 두면 6목(무효), 2에 두면 정확히 5목
+    const c6 = board([[3, 3, 1], [4, 3, 1], [5, 3, 1], [6, 3, 1], [8, 3, 1], [9, 9, 0], [10, 10, 0]]);
+    for (const lv of ['easy', 'normal', 'hard'] as const) {
+      const m = aiMove(c6, N, 1, 0, lv, 'kr');
+      expect([m.x, m.y]).toEqual([2, 3]);
+    }
   });
   it('빈 판이면 가운데', () => {
     const m = aiMove(board([]), N, 0, 1, 'normal');

@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import { COLORS, LV } from '../game/constants';
+import { LV } from '../game/constants';
 import { bannedPoints, solo } from '../game/rules';
 import { exitAi, placeAi, startAi, tapAi } from '../net/session';
 import { useApp } from '../store';
 import { Board } from './Board';
-import { Spin } from './parts';
+import { Spin, StonePip } from './parts';
 
 /** Firebase 없이 브라우저 안에서만 하는 AI 대전 */
 export function OfflineAi() {
@@ -20,7 +20,7 @@ export function OfflineAi() {
       <div className="players">
         {[0, 1].map((i) => (
           <div key={i} className={'pl' + (!a.over && a.turn === i ? ' turn' : '')}>
-            <span className="dot" style={{ background: COLORS[i] }} />
+            <StonePip p={i} />
             <span className="nm">{names[i]}{i !== a.human && ' · ' + LV[a.lv]}</span>
           </div>
         ))}

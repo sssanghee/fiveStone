@@ -19,7 +19,7 @@ export interface OfflineAi {
   thinking: boolean;
 }
 
-export interface Bubble { id: number; emoji: string; text: string; cls: string; left: number }
+export interface Bubble { id: number; emoji: string; text: string; cls: string }
 
 export interface AppState {
   user: User | null;
