@@ -38,7 +38,7 @@ export function flash(t: string, ms = 1800) {
   flashT = setTimeout(() => setState({ msg: '' }), ms);
 }
 function showBubble(emoji: string, text: string, cls: string) {
-  const b = { id: ++bubbleId, emoji, text, cls, left: 25 + Math.random() * 50 };
+  const b = { id: ++bubbleId, emoji, text, cls };
   setState((s) => ({ bubbles: [...s.bubbles, b] }));
   setTimeout(() => setState((s) => ({ bubbles: s.bubbles.filter((x) => x.id !== b.id) })), 2700);
 }
@@ -289,7 +289,7 @@ async function commitMove(g: Game, st: GameView, idx: number, x: number, y: numb
   if (!(await addMove(g.id, st.moves.length, { i: idx, x: x + st.off, y: y + st.off }))) return false;
   const cells = st.cells.slice();
   cells[y * st.N + x] = idx;
-  const line = fiveAt(cells, st.N, x, y, st.side);
+  const line = fiveAt(cells, st.N, x, y, st.side, st.rule === 'kr');
   if (line) void endGame(g.id, g.order.filter((_, i) => st.side(i) === st.side(idx)), '5목 완성', line);
   else if (!cells.includes(-1)) void endGame(g.id, [], '판이 가득 참');
   return true;
@@ -342,7 +342,7 @@ function driveAi() {
     const s2 = gs(r2.game, r2.players);
     if (s2.moves.length !== st.moves.length || s2.turn !== st.turn) { aiKey = null; return; }
     const ai = s2.turn, opps = g.order.map((_, i) => i).filter((i) => s2.side(i) !== s2.side(ai));
-    const mv = aiMove(s2.cells, s2.N, ai, mostThreatening(s2.cells, s2.N, ai, opps), g.ai || 'normal', s2.rule);
+    const mv = aiMove(s2.cells, s2.N, ai, mostThreatening(s2.cells, s2.N, ai, opps, s2.rule === 'kr'), g.ai || 'normal', s2.rule);
     if (!mv || !(await commitMove(r2.game, s2, ai, mv.x, mv.y))) aiKey = null;
   }, 500 + Math.random() * 500);
 }
@@ -436,7 +436,7 @@ export function exitAi() { setAi(null); setState({ view: 'lobby', tab: 'ai' }); 
 function putAi(a: OfflineAi, x: number, y: number, p: number): OfflineAi {
   let n: OfflineAi = { ...a, cells: a.cells.slice(), last: { x, y, p }, turn: 1 - p };
   n.cells[y * n.N + x] = p;
-  const line = fiveAt(n.cells, n.N, x, y, solo);
+  const line = fiveAt(n.cells, n.N, x, y, solo, true);
   if (line) n = { ...n, line, over: p === a.human ? 'win' : 'lose' };
   else if (!n.cells.includes(-1)) n.over = 'draw';
   else if (nearEdge(x, y, n.N) && n.N + 4 <= GROW_MAX) {
