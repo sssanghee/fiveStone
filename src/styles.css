@@ -1,0 +1,86 @@
+/*
+VOICE: 동네 기원 같은 편안함, 단단하고 깔끔하게
+IDEA: 나무 바둑판과 바둑돌 통
+PICTURE: 오목판 자체가 화면의 주인공
+COLOUR and TYPE: 비자나무 판 #dcb35c, 먹색, 돌 4색 / Black Han Sans + Noto Sans KR
+LAYOUT: 위 상태줄, 가운데 판, 아래 착수 버튼 — 폰 한 손 조작
+*/
+:root{color-scheme:light dark;--bg:light-dark(#f3efe6,#14120f);--card:light-dark(#fff,#1f1c17);--ink:light-dark(#1d1a15,#ece6da);--dim:light-dark(#6f675a,#a49b8b);--line:light-dark(#e2dccf,#35302a);--wood:#dcb35c;--wood2:#b88a3a;--acc:#c8402f;--ok:#2f7d4f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:620px;margin:0 auto;padding:14px max(3vw,10px) 40px}
+h1{font:400 30px/1.05 "Black Han Sans",sans-serif;margin:6px 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1 small{font:400 14px "Noto Sans KR";color:var(--dim)}
+h2{font:400 20px/1.2 "Black Han Sans";margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}
+label{display:block;font-weight:700;margin:10px 0 4px;font-size:15px}
+input[type=text],input[type=password],select{width:100%;font:16px "Noto Sans KR";padding:12px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--ink)}
+button{font:inherit;min-height:48px;padding:0 16px;border-radius:10px;border:0;cursor:pointer;touch-action:manipulation;background:light-dark(#ebe5d8,#2c2822);color:var(--ink);font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.pri{background:var(--ink);color:var(--bg)}
+.red{background:var(--acc);color:#fff}
+.full{width:100%;margin-top:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--card);border:1px solid var(--line);padding:5px;border-radius:12px}
+.tabs button{min-height:42px;background:transparent}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.msg{color:var(--acc);font-size:14px;margin:8px 0 0;min-height:1em}
+.note{color:var(--dim);font-size:14px;margin:6px 0 0}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.rname{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{font-size:12px;padding:2px 8px;border-radius:99px;background:light-dark(#efe9dc,#2c2822);color:var(--dim);white-space:nowrap}
+.badge.live{background:#fde2dd;color:#a42c1c}
+.rank{font:400 20px "Black Han Sans";width:32px;text-align:center}
+.pts{margin-left:auto;font:400 20px "Black Han Sans";white-space:nowrap}
+.dot{width:16px;height:16px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.35);display:inline-block}
+.players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pl{display:flex;align-items:center;gap:8px;padding:10px;border-radius:10px;border:2px solid var(--line);font-size:15px}
+.pl.turn{border-color:var(--acc);background:light-dark(#fff3ef,#2a1a16)}
+.pl .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.status{font:400 22px/1.2 "Black Han Sans";margin:10px 0;text-align:center;min-height:27px}
+.bw{background:var(--wood2);padding:6px;border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.25);margin-top:6px}
+canvas{display:block;width:100%;aspect-ratio:1;border-radius:6px;touch-action:manipulation}
+.banner{background:var(--ink);color:var(--bg);border-radius:12px;padding:14px;text-align:center;margin-top:12px}
+.banner b{font:400 24px "Black Han Sans";display:block}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chk{display:flex;gap:10px;align-items:center;font-weight:400}
+.chk input{width:22px;height:22px}
+.team{font-size:12px;font-weight:700;padding:1px 6px;border-radius:6px;color:#fff}
+.tA{background:#7a5a2b}.tB{background:#2f5d8a}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-2px;margin-right:6px}
+@media (prefers-reduced-motion:no-preference){.spin{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}}
+.err{background:#fff3cd;color:#5a4300;border-radius:10px;padding:14px;font-size:14px}
+/* 시간제한 */
+.tbar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:-2px 0 10px}
+.tbar i{display:block;height:100%;background:var(--ok);transition:width .25s linear}
+.tbar i.hot{background:var(--acc)}
+.tl{font:700 16px "Noto Sans KR";color:var(--dim);margin-left:6px}
+/* 훈수 */
+.hint{background:light-dark(#fff3e0,#3a2a14);border:1px solid #ff8a00;border-radius:10px;padding:8px 12px;margin:0 0 10px;text-align:center;font-weight:700;font-size:15px}
+.hint small{display:block;font-weight:400;color:var(--dim);font-size:13px}
+/* 이모지 리액션 */
+.rbar{display:flex;gap:6px;margin-top:10px}
+.rbar button{flex:1;min-height:46px;padding:0;font-size:24px;line-height:1}
+.rbar button:active{transform:scale(.9)}
+.rbar .mute{flex:0 0 46px;font-size:18px;background:transparent;border:1px solid var(--line)}
+.fx{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.rx{position:absolute;bottom:16%;display:flex;flex-direction:column;align-items:center;transform:translateX(-50%);animation:rxUp 2.6s cubic-bezier(.2,.8,.3,1) forwards}
+.rx .e{font-size:68px;line-height:1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.rx .t{margin-top:6px;background:var(--ink);color:var(--bg);border-radius:20px;padding:4px 12px;font-weight:700;font-size:14px;white-space:nowrap}
+.rx.r0 .e{animation:rxShake .1s 8 alternate}
+.rx.r1 .e{animation:rxDroop 1.2s ease-in-out 2}
+.rx.r2 .e{animation:rxBounce .25s 6 alternate}
+.rx.r3 .e{animation:rxPop .5s ease-out}
+.rx.r4 .e{animation:rxShake .06s 14 alternate}
+@keyframes rxUp{0%{opacity:0;transform:translate(-50%,40px) scale(.4)}12%{opacity:1;transform:translate(-50%,0) scale(1.15)}22%{transform:translate(-50%,-8px) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-200px) scale(1)}}
+@keyframes rxShake{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+@keyframes rxDroop{0%,100%{transform:translateY(0)}50%{transform:translateY(8px) rotate(-6deg)}}
+@keyframes rxBounce{from{transform:translateY(0)}to{transform:translateY(-14px)}}
+@keyframes rxPop{0%{transform:scale(.6)}60%{transform:scale(1.35)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.rx,.rx .e{animation:rxFade 2.6s forwards!important}@keyframes rxFade{0%,80%{opacity:1}100%{opacity:0}}}
