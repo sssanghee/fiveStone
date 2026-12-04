@@ -355,14 +355,14 @@ function driveAi() {
 }
 
 /* ================= 숨은 초고수 ================= */
-/** 게임 중 참가자 이름을 3초 안에 하나씩 다 누르면 켜고 끔. 내 화면에만 표시 */
+/** 게임 중 참가자 이름을 5초 안에 모두 2번 이상씩 누르면 켜고 끔. 내 화면에만 표시 */
 export function tapPlayer(u: string) {
   const { room } = getState();
   const g = room?.status === 'playing' ? room.game : null;
   if (!g || !g.order.includes(me().key)) return;
   const t = Date.now();
-  ninjaTaps = [...ninjaTaps.filter((x) => t - x.t < 3000 && x.u !== u), { u, t }];
-  if (!g.order.every((id) => ninjaTaps.some((x) => x.u === id))) return;
+  ninjaTaps = [...ninjaTaps.filter((x) => t - x.t < 5000), { u, t }];
+  if (!g.order.every((id) => ninjaTaps.filter((x) => x.u === id).length >= 2)) return;
   ninjaTaps = [];
   ninjaKey = null;
   const on = !getState().ninja;
